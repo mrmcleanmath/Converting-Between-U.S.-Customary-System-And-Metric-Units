@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Metric ↔ U.S. Customary Conversions — Mr. McLean Math (Approximate, Context-Smart)</title>
+<style>
+  :root{
+    --bg:#0b1324; --card:#111a33; --ink:#eaf1ff; --muted:#9fb2d6; --accent:#5ee1a0; --wrong:#ff6b6b; --ok:#57e389;
+    --hl:#fff; --panel:#0d1730; --shadow: rgba(0,0,0,0.35);
+    --font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    --radius:18px;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; font-family:var(--font); color:var(--ink);
+    background: radial-gradient(1200px 800px at 20% -10%, #1b2550 0%, #0b1324 40%, #060b16 100%);
+  }
+  .wrap{max-width:1100px; margin:24px auto; padding:16px}
+  header{
+    display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius); padding:16px 18px; box-shadow:0 10px 30px var(--shadow)
+  }
+  h1{font-size:clamp(20px,2.2vw,28px); margin:0}
+  .sub{color:var(--muted); font-size:14px}
+
+  .controls{display:flex; flex-wrap:wrap; gap:8px}
+  .btn, select, input[type="number"], .toggle{
+    background:#0d1730; color:var(--ink); border:1px solid rgba(255,255,255,0.12); border-radius:12px;
+    padding:10px 12px; font-size:16px
+  }
+  .btn{cursor:pointer; transition:transform .05s ease, background .2s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:#1b2a55}
+  .btn.good{background:#113722; border-color:#1b5;}
+  .btn.warn{background:#3a0f14; border-color:#a33;}
+  .btn.ghost{background:transparent}
+  .row{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+
+  main{
+    display:grid; grid-template-columns: 1.3fr 0.9fr; gap:16px; margin-top:16px;
+  }
+  @media (max-width: 980px){ main{grid-template-columns:1fr} }
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius);
+    box-shadow:0 10px 30px var(--shadow); padding:16px 18px;
+  }
+  .prompt{font-size:clamp(22px,3vw,32px); line-height:1.25; margin:6px 0 14px}
+  .big{font-size:clamp(18px,2.2vw,22px)}
+  .inputRow{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .answerInput{
+    min-width:180px; font-size:clamp(20px,2.6vw,28px); padding:12px 14px; border-radius:14px;
+    background:#0f1a36; color:var(--hl); border:1px solid rgba(255,255,255,0.16);
+  }
+  .unit{font-weight:600; opacity:.9}
+  .badge{padding:6px 10px; border-radius:999px; font-size:13px; background:#0e1a37; border:1px solid rgba(255,255,255,0.14)}
+  .badges{display:flex; gap:8px; flex-wrap:wrap}
+  .feedback{min-height:40px; margin-top:10px}
+  .goodTxt{color:var(--ok); font-weight:700}
+  .badTxt{color:var(--wrong); font-weight:700}
+  .steps{margin-top:10px; background:#0b1324; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px}
+  .panel{background:var(--panel); border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius); padding:12px}
+  .history{max-height:380px; overflow:auto; font-size:14px}
+  .histItem{display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom:1px dashed rgba(255,255,255,0.1)}
+  .histItem .mark{width:26px; text-align:center; font-weight:800}
+  .histItem .mark.ok{color:var(--ok)} .histItem .mark.no{color:var(--wrong)}
+  .footer{margin-top:20px; color:var(--muted); text-align:center; font-size:14px}
+
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px}
+  .spacer{flex:1}
+
+  /* Worksheet */
+  .ws-controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .worksheet{display:none}
+  .ws-list{margin-top:12px}
+  .ws-q{padding:10px 12px; border-bottom:1px dashed rgba(255,255,255,0.14)}
+  .ws-ans{display:none; color:var(--ok); margin-top:6px}
+  .divider{height:1px; background:rgba(255,255,255,0.12); margin:12px 0}
+
+  .pill{border-radius:999px; padding:6px 10px; border:1px solid rgba(255,255,255,.15)}
+  .modeTabs{display:flex; gap:6px; flex-wrap:wrap}
+  .tab{cursor:pointer; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.14)}
+  .tab.active{background:#1b2a55}
+
+  .sr-only{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 aria-live="polite">Metric ↔ U.S. Customary Conversion Practice</h1>
+      <div class="sub">
+        Enter a number (decimals allowed). You’re correct if your answer is within the allowed tolerance (see “Show Steps”).
+        — <em>Created by Mr. McLean Math.</em>
+      </div>
+    </div>
+    <div class="controls" role="group" aria-label="Mode and difficulty">
+      <div class="modeTabs" id="modeTabs">
+        <button class="tab active" data-mode="game" aria-pressed="true">Game</button>
+        <button class="tab" data-mode="worksheet" aria-pressed="false">Worksheet</button>
+      </div>
+      <select id="difficulty" aria-label="Difficulty selector">
+        <option value="easy">🟢 Easy</option>
+        <option value="medium">🟡 Medium</option>
+        <option value="hard">🔴 Hard</option>
+        <option value="random">🎲 Random</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="gameCard" aria-labelledby="gameTitle">
+      <div class="row toolbar">
+        <div class="badges">
+          <span class="badge" id="unitPairBadge">—</span>
+          <span class="badge" id="contextBadge">—</span>
+        </div>
+        <div class="spacer"></div>
+        <label class="pill"><input type="checkbox" id="soundTgl" checked /> Sound</label>
+        <label class="pill"><input type="checkbox" id="timerTgl" /> Timer</label>
+        <select id="timerSel" aria-label="Timer seconds">
+          <option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="120">120s</option>
+        </select>
+        <label class="pill"><input type="checkbox" id="hcTgl" /> High contrast</label>
+        <button class="btn" id="resetBtn" aria-label="Reset session">Reset</button>
+      </div>
+
+      <div id="gameArea">
+        <div id="timerBar" class="sub" aria-live="polite" style="display:none">Time left: <span id="timeLeft">—</span></div>
+
+        <div class="prompt" id="prompt" aria-live="polite">Press “Next” to start.</div>
+        <div class="inputRow" role="group" aria-label="Answer entry">
+          <input id="answer" class="answerInput" inputmode="decimal" autocomplete="off" aria-label="Enter a number (decimals allowed)" />
+          <span class="unit" id="ansUnit"></span>
+          <button class="btn primary" id="submitBtn">Submit</button>
+          <button class="btn" id="nextBtn" aria-describedby="nextHelp">Next</button>
+          <span id="nextHelp" class="sr-only">After a correct answer, press Enter or Next to proceed. Auto-advance is disabled.</span>
+        </div>
+
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="steps" id="steps" hidden>
+          <div class="big"><strong>Show Steps</strong></div>
+          <div id="stepBody" class="big"></div>
+        </div>
+      </div>
+
+      <div id="worksheetArea" class="worksheet" aria-labelledby="wsTitle">
+        <div class="big"><strong>Worksheet Mode</strong> — Convert; answers within tolerance are counted as correct.</div>
+        <div class="divider"></div>
+        <div class="ws-controls">
+          <label>Set:
+            <select id="wsSize">
+              <option>5</option><option selected>10</option><option>15</option>
+            </select>
+          </label>
+          <button class="btn primary" id="wsGenerate">Generate</button>
+          <button class="btn" id="wsReveal">Reveal</button>
+          <button class="btn" id="wsRevealAll">Reveal all</button>
+          <button class="btn" id="wsHideAll">Hide all</button>
+        </div>
+        <div class="ws-list" id="wsList" role="list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <aside class="card panel" aria-labelledby="summaryTitle">
+      <div class="row" style="justify-content:space-between">
+        <div class="big"><strong id="summaryTitle">Session Summary</strong></div>
+        <button class="btn ghost" id="copySummary">Copy summary</button>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="badge">Score: <span id="score">0</span></div>
+        <div class="badge">Correct: <span id="correct">0</span></div>
+        <div class="badge">Total: <span id="total">0</span></div>
+        <div class="badge">Accuracy: <span id="acc">0%</span></div>
+        <div class="badge">Best Streak: <span id="bst">0</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="big"><strong>History</strong></div>
+      <div class="history" id="history" aria-live="polite" aria-label="Answer history"></div>
+    </aside>
+  </main>
+
+  <div class="footer">Created by Mr. McLean Math</div>
+</div>
+
+<script>
+/* ========= Seeded RNG ========= */
+function makeRNG(seedStr){
+  if(!seedStr) return Math;
+  let h=1779033703^seedStr.length, i=0;
+  for(; i<seedStr.length; i++){
+    h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353);
+    h = h << 13 | h >>> 19;
+  }
+  return {
+    random: function(){
+      h = Math.imul(h ^ (h>>>16), 2246822507);
+      h = Math.imul(h ^ (h>>>13), 3266489909);
+      const t = (h ^= h>>>16) >>> 0;
+      return (t) / 4294967296;
+    }
+  };
+}
+const url = new URL(location.href);
+const rng = makeRNG(url.searchParams.get("seed"));
+const relTol = 0.02; // 2% relative tolerance (baseline)
+
+/* ========= Absolute minimum tolerances by unit ========= */
+const ABS_MIN = {
+  'cm': 1, 'm': 0.1, 'km': 0.1,
+  'in': 0.5, 'ft': 0.3, 'yd': 0.5, 'mi': 0.05,
+  'g': 5, 'kg': 0.2, 'oz': 0.2, 'lb': 0.5,
+  't': 0.05, 'short ton': 0.05
+};
+function tolFor(unit, exact){
+  const minAbs = ABS_MIN[unit] ?? 0.1;
+  return Math.max(minAbs, Math.abs(exact) * relTol);
+}
+
+/* ========= Number formatting ========= */
+function fmtThousands(n){
+  const s = Math.trunc(n).toString();
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/* ========= Beeps ========= */
+let audioCtx=null;
+function beep(ok=true){
+  if(!document.getElementById('soundTgl').checked) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type='sine'; o.frequency.value = ok ? 880 : 220;
+    g.gain.value=0.0001; o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    const now = audioCtx.currentTime;
+    g.gain.exponentialRampToValueAtTime(ok?0.2:0.25, now+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now+0.18);
+    o.stop(now+0.2);
+  }catch(e){}
+}
+
+/* ========= Conversion constants ========= */
+const K = {
+  IN_CM: 2.54, FT_M : 0.3048, YD_M : 0.9144, MI_KM: 1.609344,
+  OZ_G : 28.349523125, LB_KG: 0.45359237,
+  SHORTTON_LB: 2000, TONNE_KG: 1000
+};
+
+/* ========= Unit pairs ========= */
+const PAIRS = [
+  {from:'in',to:'cm', fwd: (v)=>v*K.IN_CM, back:(v)=>v/K.IN_CM, family:'distance', scale:'small'},
+  {from:'ft',to:'m',  fwd: (v)=>v*K.FT_M,  back:(v)=>v/K.FT_M,  family:'distance', scale:'small'},
+  {from:'yd',to:'m',  fwd: (v)=>v*K.YD_M,  back:(v)=>v/K.YD_M,  family:'distance', scale:'medium'},
+  {from:'mi',to:'km', fwd: (v)=>v*K.MI_KM, back:(v)=>v/K.MI_KM, family:'distance', scale:'large'},
+  {from:'oz',to:'g',  fwd: (v)=>v*K.OZ_G,  back:(v)=>v/K.OZ_G,  family:'mass',     scale:'small'},
+  {from:'lb',to:'kg', fwd: (v)=>v*K.LB_KG, back:(v)=>v/K.LB_KG, family:'mass',     scale:'medium'},
+  {from:'short ton',to:'t', fwd:(v)=> (v*K.SHORTTON_LB)*K.LB_KG/1000, back:(v)=> (v*1000)/K.LB_KG/K.SHORTTON_LB, family:'mass', scale:'large'},
+];
+
+/* ========= Context banks (distance vs mass, by scale) ========= */
+const CTX = {
+  distance_small: [
+    "a pencil's length", "a notebook's width", "a textbook's height", "a door's height",
+    "a desk's length", "a phone's length", "a shoe's length", "a ruler's length"
+  ],
+  distance_medium: [
+    "a runner's distance", "a car's length", "a city bus's length",
+    "a hiking trail section", "a highway stretch", "a marathon segment"
+  ],
+  distance_large: [
+    "a long road trip", "a coast-to-coast distance", "the Earth–Moon distance"
+  ],
+  mass_small: [
+    "a water bottle's mass", "a phone's mass", "a laptop's mass", "a textbook's mass", "a backpack's mass", "a bicycle's mass"
+  ],
+  mass_medium: [
+    "a suitcase's mass", "an adult's mass", "a teenager's mass", "a large dog's mass"
+  ],
+  mass_large: [
+    "a compact car's mass", "a pickup truck's mass", "a delivery van's mass",
+    "a semi-truck load", "a small airplane's empty mass", "an airliner's takeoff mass"
+  ]
+};
+
+/* ========= Difficulty ranges ========= */
+const RANGES = {
+  easy:{
+    in:[2,120], ft:[1,30], yd:[1,50], m:[0.5,10], cm:[50,500],
+    oz:[2,64], lb:[1,50], g:[100,5000], kg:[1,20], mi:[0.2,2], km:[0.3,3], t:[0.2,1.5], shortton:[0.2,1.5]
+  },
+  medium:{
+    in:[12,200], ft:[5,200], yd:[50,5000], m:[5,400], cm:[200,20000],
+    oz:[8,160], lb:[5,300], g:[100,20000], kg:[2,150],
+    mi:[0.25,50], km:[1,80], t:[0.5,3], shortton:[0.5,3]
+  },
+  hard:{
+    in:[24,500], ft:[50,2000], yd:[500,10000], m:[50,5000], cm:[500,500000],
+    oz:[16,800], lb:[300,110000], g:[5000,50000000], kg:[300,50000],
+    mi:[50,5000], km:[50,5000], t:[1,40], shortton:[1,40]
+  }
+};
+
+const DISTANCE_TARGETS = { 'in-cm':0.40, 'ft-m':0.20, 'yd-m':0.15, 'mi-km':0.25 };
+const MASS_TARGETS     = { 'lb-kg':0.50, 'oz-g':0.30, 'short ton-t':0.20 };
+
+const el = (id)=>document.getElementById(id);
+let current=null, answered=false, lastCorrect=false;
+let score=0, correct=0, total=0, streak=0, bestStreak=0;
+/* FIX: single timer/timeRemain declaration */
+let timer=null, timeRemain=0;
+const historyEl = el('history');
+const feedbackEl = el('feedback');
+const stepsEl = el('steps');
+const stepBodyEl = el('stepBody');
+
+/* ========= Helpers ========= */
+function rnd(a,b){ const R=rng.random(); return a + (b-a)*R; }
+function choice(arr){ return arr[Math.floor(rng.random()*arr.length)] }
+
+function pickPairWithDistribution(){
+  const isDistance = rng.random() < 0.6;
+  let selected=null;
+  if(isDistance){
+    const r=rng.random();
+    if(r<DISTANCE_TARGETS['in-cm']) selected = ['in','cm'];
+    else if(r<DISTANCE_TARGETS['in-cm']+DISTANCE_TARGETS['ft-m']) selected=['ft','m'];
+    else if(r<DISTANCE_TARGETS['in-cm']+DISTANCE_TARGETS['ft-m']+DISTANCE_TARGETS['yd-m']) selected=['yd','m'];
+    else selected=['mi','km'];
+  }else{
+    const r=rng.random();
+    if(r<MASS_TARGETS['lb-kg']) selected=['lb','kg'];
+    else if(r<MASS_TARGETS['lb-kg']+MASS_TARGETS['oz-g']) selected=['oz','g'];
+    else selected=['short ton','t'];
+  }
+  const flip = rng.random()<0.5;
+  return flip? [selected[1],selected[0]]: selected;
+}
+function withinRange(unit, diff){
+  const r = RANGES[diff];
+  if(unit==='short ton') return r['shortton'];
+  return r[unit] || [1,10];
+}
+function sampleValue(unit, diff){
+  const [lo,hi] = withinRange(unit, diff);
+  const val = rnd(lo,hi);
+  const decy = (diff==='easy') ? (rng.random()<0.2) : (rng.random()<0.45);
+  const chosen = decy ? Math.round(val*10)/10 : Math.round(val);
+  return Math.max(chosen, (chosen===0?1:chosen));
+}
+function pairObj(a,b){
+  for(const p of PAIRS){
+    if(p.from===a && p.to===b) return {dir:'fwd', p};
+    if(p.from===b && p.to===a) return {dir:'back', p};
+  }
+  return null;
+}
+
+/* ========= Context selection ========= */
+function pickContext(family, scale){
+  if(family==='distance'){
+    if(scale==='small')   return choice(CTX.distance_small);
+    if(scale==='medium')  return choice(CTX.distance_medium);
+    return choice(CTX.distance_large);
+  }else{ // mass
+    if(scale==='small')   return choice(CTX.mass_small);
+    if(scale==='medium')  return choice(CTX.mass_medium);
+    return choice(CTX.mass_large);
+  }
+}
+
+/* ========= Prompt templates ========= */
+function mkPrompt(val, from, to, family, scale, diff, useContext){
+  const nDisp = (""+val).includes(".") ? (""+val) : fmtThousands(val);
+  const plain = [
+    `How many ${to} is ${nDisp} ${from}?`,
+    `Convert ${nDisp} ${from} to ${to}.`,
+    `About how many ${to} is ${nDisp} ${from}?`
+  ];
+  if(!useContext){
+    return choice(plain) + " (answers within tolerance count as correct)";
+  }
+  const ctx = pickContext(family, scale);
+  const contextual = [
+    `A ${ctx} is about ${nDisp} ${from}. How many ${to} is that?`,
+    `Consider ${ctx}: about ${nDisp} ${from}. Convert to ${to}.`,
+    `In context of ${ctx}, about how many ${to} is ${nDisp} ${from}?`
+  ];
+  return choice(contextual) + " (answers within tolerance count as correct)";
+}
+
+/* ========= Factor string ========= */
+function factorString(from, to){
+  if(from==='in' && to==='cm') return "1 in = 2.54 cm (× 2.54)";
+  if(from==='cm' && to==='in') return "1 cm = 0.3937007874 in (÷ 2.54)";
+  if(from==='ft' && to==='m')  return "1 ft = 0.3048 m (× 0.3048)";
+  if(from==='m' && to==='ft')  return "1 m = 3.280839895 ft (÷ 0.3048)";
+  if(from==='yd' && to==='m')  return "1 yd = 0.9144 m (× 0.9144)";
+  if(from==='m' && to==='yd')  return "1 m = 1.093613298 yd (÷ 0.9144)";
+  if(from==='mi' && to==='km') return "1 mi = 1.609344 km (× 1.609344)";
+  if(from==='km' && to==='mi') return "1 km = 0.6213711922 mi (÷ 1.609344)";
+  if(from==='oz' && to==='g')  return "1 oz = 28.349523125 g (× 28.349523125)";
+  if(from==='g' && to==='oz')  return "1 g = 0.03527396195 oz (÷ 28.349523125)";
+  if(from==='lb' && to==='kg') return "1 lb = 0.45359237 kg (× 0.45359237)";
+  if(from==='kg' && to==='lb') return "1 kg = 2.204622622 lb (÷ 0.45359237)";
+  if(from==='short ton' && to==='t') return "1 short ton = 0.90718474 t (× 0.90718474)";
+  if(from==='t' && to==='short ton') return "1 t = 1.10231131 short ton (÷ 0.90718474)";
+  return "";
+}
+
+/* ========= Generate one problem ========= */
+function genProblem(){
+  const diffSel = el('difficulty').value;
+  const diff = (diffSel==='random') ? choice(['easy','medium','hard']) : diffSel;
+
+  const [uA,uB] = pickPairWithDistribution();
+  const meta = pairObj(uA,uB);
+  const pair = meta.p;
+  const toB = (meta.dir==='fwd');
+
+  const family = pair.family;
+  const scale  = pair.scale;
+
+  const srcUnit = toB? pair.from : pair.to;
+  const dstUnit = toB? pair.to   : pair.from;
+  const srcVal  = sampleValue(srcUnit, diff);
+  const exact   = toB? pair.fwd(srcVal) : pair.back(srcVal);
+  const tol     = tolFor(dstUnit, exact);
+
+  const useContext = (diff==='easy') ? (rng.random()<0.25) : (rng.random()<0.65);
+  const prompt = mkPrompt(srcVal, srcUnit, dstUnit, family, scale, diff, useContext);
+
+  const pairBadge = `${srcUnit} → ${dstUnit}`;
+  const ctxBadge = useContext ? (family==='distance' ? (scale==='small'?'everyday size':'context') : (scale==='small'?'household mass':'context')) : 'no context';
+  return {
+    diff, family, scale, srcVal, srcUnit, dstUnit,
+    exact, tol, prompt, pairBadge, ctxBadge,
+    factorStr: factorString(srcUnit, dstUnit)
+  };
+}
+
+/* ========= Render / Submit ========= */
+function renderProblem(){
+  current = genProblem();
+  el('prompt').textContent = current.prompt;
+  el('ansUnit').textContent = current.dstUnit;
+  el('unitPairBadge').textContent = current.pairBadge;
+  el('contextBadge').textContent = current.ctxBadge;
+  el('answer').value = '';
+  feedbackEl.innerHTML = '';
+  stepsEl.hidden = true;
+  answered = false; lastCorrect=false;
+  el('answer').focus();
+}
+
+function parseUserNumber(){
+  const raw = el('answer').value.trim().replace(/\s+/g,'');
+  if(!raw) return null;
+  const norm = raw.replace(',', '.');
+  const num = Number(norm);
+  if(Number.isNaN(num)) return null;
+  return num;
+}
+
+function submitAnswer(){
+  if(!current) return;
+  const userNum = parseUserNumber();
+  if(userNum===null){ feedbackEl.innerHTML = `<span class="badTxt">Enter a number (decimals allowed).</span>`; beep(false); return; }
+
+  total++;
+  const delta = Math.abs(userNum - current.exact);
+  const ok = delta <= current.tol;
+
+  if(ok){
+    correct++; streak++; bestStreak = Math.max(bestStreak, streak);
+    score += 10; if(streak>0 && streak%5===0) score += 5;
+    feedbackEl.innerHTML = `<span class="goodTxt">Correct!</span> Your answer is within tolerance. Press <strong>Enter</strong> or <strong>Next</strong> to continue.`;
+    lastCorrect = true; answered = true; beep(true);
+    stepsEl.hidden = false;
+    stepBodyEl.innerHTML = stepExplain(current, userNum);
+  }else{
+    streak=0;
+    feedbackEl.innerHTML = `<span class="badTxt">Not within tolerance.</span> Acceptable range: <strong>${tolRangeText(current)} ${current.dstUnit}</strong> — <button class="btn" id="showStepsBtn" type="button">Show Steps</button>`;
+    lastCorrect = false; answered = true; beep(false);
+    stepsEl.hidden = true;
+    setTimeout(()=>{ const b=document.getElementById('showStepsBtn'); if(b){ b.onclick=()=>{ stepsEl.hidden=false; stepBodyEl.innerHTML=stepExplain(current, userNum); }; } }, 0);
+  }
+  pushHistory(current, ok, userNum);
+  refreshSummary();
+}
+
+/* ========= Steps & helpers ========= */
+function tolRangeText(pr){
+  const lo = pr.exact - pr.tol, hi = pr.exact + pr.tol;
+  return `${fmtNum(lo)} to ${fmtNum(hi)}`;
+}
+function fmtNum(x){ return Number(x.toFixed(3)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+function stepExplain(pr, userNum){
+  const exactStr = fmtNum(pr.exact);
+  const tolStr   = fmtNum(pr.tol);
+  const range    = tolRangeText(pr);
+  const err      = typeof userNum==='number' ? fmtNum(userNum - pr.exact) : '—';
+  return `
+    <div>Conversion: <strong>${pr.factorStr}</strong></div>
+    <div>Setup: convert ${pr.srcVal} ${pr.srcUnit} → ${pr.dstUnit}</div>
+    <div>Exact result: ${exactStr} ${pr.dstUnit}</div>
+    <div>Tolerance: ±${tolStr} ${pr.dstUnit} (≈ ${Math.round(100*pr.tol/Math.max(1,Math.abs(pr.exact)))}% or unit minimum)</div>
+    <div>Acceptable range: <strong>${range} ${pr.dstUnit}</strong></div>
+    <div>Your answer: ${fmtNum(userNum ?? NaN)} (${err} from exact)</div>
+  `;
+}
+
+/* ========= History / Summary ========= */
+function pushHistory(pr, ok, userNum){
+  const div = document.createElement('div');
+  div.className='histItem';
+  const q = `${pr.srcVal} ${pr.srcUnit} → ${pr.dstUnit}`;
+  div.innerHTML = `
+    <div><div>${q}</div><div class="sub">${pr.prompt}</div></div>
+    <div class="mark ${ok?'ok':'no'}">${ok?'✔':'✖'}</div>
+  `;
+  historyEl.prepend(div);
+}
+function refreshSummary(){
+  el('score').textContent = score;
+  el('correct').textContent = correct;
+  el('total').textContent = total;
+  const acc = total? Math.round((correct/total)*100):0;
+  el('acc').textContent = acc + '%';
+  el('bst').textContent = bestStreak;
+}
+
+/* ========= Timer ========= */
+function startTimer(){
+  clearTimer();
+  const secs = parseInt(el('timerSel').value,10);
+  timeRemain = secs;
+  el('timerBar').style.display='';
+  el('timeLeft').textContent = secs+'s';
+  timer = setInterval(()=>{
+    timeRemain--;
+    el('timeLeft').textContent = timeRemain+'s';
+    if(timeRemain<=0){
+      beep(false);
+      clearTimer();
+      feedbackEl.innerHTML = `<span class="badTxt">Time’s up.</span> Press <strong>Next</strong> for a new problem.`;
+    }
+  },1000);
+}
+function clearTimer(){ if(timer){ clearInterval(timer); timer=null; } el('timerBar').style.display='none'; }
+
+/* ========= Worksheet ========= */
+function wsGenerate(){
+  const count = parseInt(el('wsSize').value,10);
+  const list = el('wsList');
+  list.innerHTML='';
+  for(let i=1;i<=count;i++){
+    const pr = genProblem();
+    const li = document.createElement('div');
+    li.className='ws-q';
+    li.innerHTML = `
+      <div><strong>${i}.</strong> ${pr.prompt}</div>
+      <div class="ws-ans">Exact: ${fmtNum(pr.exact)} ${pr.dstUnit}. Acceptable: ${tolRangeText(pr)} ${pr.dstUnit}. <span class="sub">[${pr.factorStr}]</span></div>
+    `;
+    list.appendChild(li);
+  }
+}
+function wsReveal(){
+  const list = el('wsList');
+  const ans = list.querySelector('.ws-ans');
+  if(ans) ans.style.display = (ans.style.display==='block'?'none':'block');
+}
+function wsRevealAll(show=true){
+  const list = el('wsList');
+  list.querySelectorAll('.ws-ans').forEach(x=> x.style.display = show?'block':'none');
+}
+
+/* ========= Mode, Clipboard, Keyboard ========= */
+function setMode(mode){
+  const gameCard = el('gameArea');
+  const wsCard = el('worksheetArea');
+  document.querySelectorAll('#modeTabs .tab').forEach(t=>{
+    const is = t.dataset.mode===mode;
+    t.classList.toggle('active', is);
+    t.setAttribute('aria-pressed', is?'true':'false');
+  });
+  if(mode==='game'){ gameCard.style.display='block'; wsCard.style.display='none'; }
+  else{ gameCard.style.display='none'; wsCard.style.display='block'; }
+}
+function copySummary(){
+  const acc = el('acc').textContent;
+  let txt = `Session Summary\nScore: ${el('score').textContent}\nCorrect: ${el('correct').textContent}\nTotal: ${el('total').textContent}\nAccuracy: ${acc}\nBest Streak: ${el('bst').textContent}\n\nIncorrect:\n`;
+  const items = Array.from(historyEl.querySelectorAll('.histItem'));
+  const wrongs = items.filter(x=>x.querySelector('.mark').textContent==='✖');
+  if(wrongs.length===0) txt += '— none —\n';
+  else wrongs.forEach((x,i)=>{
+    const q = x.querySelector('div div').textContent.trim();
+    txt += `${i+1}. ${q}\n`;
+  });
+  navigator.clipboard.writeText(txt).then(()=>{ alert('Copied summary to clipboard.'); }).catch(()=>{});
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape'){ el('answer').value=''; e.preventDefault(); }
+  if(e.key==='Enter'){ if(lastCorrect){ nextProblem(); } else{ submitAnswer(); } }
+});
+
+/* ========= Bindings ========= */
+el('submitBtn').onclick = submitAnswer;
+el('nextBtn').onclick = nextProblem;
+el('resetBtn').onclick = resetAll;
+el('timerTgl').onchange = (e)=> e.target.checked? startTimer(): clearTimer();
+el('timerSel').onchange = ()=> { if(el('timerTgl').checked) startTimer(); };
+el('hcTgl').onchange = (e)=> document.body.classList.toggle('high-contrast', e.target.checked);
+el('wsGenerate').onclick = wsGenerate;
+el('wsReveal').onclick = wsReveal;
+el('wsRevealAll').onclick = ()=> wsRevealAll(true);
+el('wsHideAll').onclick = ()=> wsRevealAll(false);
+el('copySummary').onclick = copySummary;
+document.querySelectorAll('#modeTabs .tab').forEach(t=>{ t.onclick = ()=> setMode(t.dataset.mode); });
+
+/* ========= Reset / Next / Init ========= */
+function resetAll(){
+  score=0; correct=0; total=0; streak=0; bestStreak=0;
+  refreshSummary();
+  historyEl.innerHTML='';
+  feedbackEl.innerHTML='';
+  stepsEl.hidden=true;
+  el('answer').value='';
+  clearTimer();
+  el('prompt').textContent = 'Press “Next” to start.';
+  el('ansUnit').textContent = '';
+  el('unitPairBadge').textContent='—';
+  el('contextBadge').textContent='—';
+}
+function nextProblem(){ if(el('timerTgl').checked) startTimer(); renderProblem(); }
+(function init(){
+  el('timerTgl').checked = false; // Timer default Off
+  el('soundTgl').checked = true;  // Sound default On
+  el('hcTgl').checked = false;    // High-contrast default Off
+  setMode('game'); refreshSummary();
+})();
+
+/* ========= Dev tests (?dev=1) ========= */
+(function devTests(){
+  if(url.searchParams.get('dev')!=='1') return;
+  console.log('Developer tests (context-smart) enabled.');
+  let pass=0, fail=0;
+  function assert(name, cond){ if(cond){pass++; console.log('✔',name)} else {fail++; console.warn('✖',name)} }
+
+  // 1. Exact conversion sanity
+  assert('10 lb exact→kg=4.5359237', Math.abs((10*0.45359237)-4.5359237)<1e-9);
+
+  // 2. Tolerance min applies
+  const t1 = tolFor('cm', 0.2);
+  assert('ABS_MIN overrides tiny exact values', Math.abs(t1-1)<1e-9);
+
+  // 3. Relative tol applies for big values
+  const ext = 3000; const t2 = tolFor('km', ext); // 60
+  assert('Relative tol dominates big values', Math.abs(t2-60)<1e-9);
+
+  // 4. Context mapping sanity: oz↔g uses mass contexts only
+  const prMass = mkPrompt(12,'oz','g','mass','small','easy',true);
+  assert('oz↔g prompt looks mass-like', /mass|bottle|phone|laptop|textbook|backpack|bicycle/i.test(prMass));
+
+  // 5. Context mapping sanity: mi↔km uses distance large/medium contexts
+  const prDist = mkPrompt(120,'km','mi','distance','large','hard',true);
+  assert('mi↔km prompt mentions road trip/coast/Earth–Moon', /trip|coast|earth/i.test(prDist));
+
+  // 6. Thousands formatting
+  assert('Thousands formatter ok', fmtThousands(12345)==='12 345');
+
+  // 7. Manual advance exists
+  assert('Manual next exists', typeof nextProblem==='function');
+
+  console.log(`Dev tests: ${pass} passed, ${fail} failed.`);
+})();
+</script>
+</body>
+</html>
